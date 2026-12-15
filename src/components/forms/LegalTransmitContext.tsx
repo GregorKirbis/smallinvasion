@@ -5,7 +5,7 @@ import * as React from 'react';
 import type {
   ExperienceConfigContract,
   TransmissionTriggerSource,
-} from '../../../../block-contracts';
+} from '@contracts';
 import { TacticalButton } from '../ui/tactical-button';
 import { HudTransmitIconSvg } from '../visuals/SvgAssets';
 import { TransmitTerminalModal } from './TransmitTerminalModal';

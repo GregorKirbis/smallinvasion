@@ -4,7 +4,7 @@ import type {
   ExperienceConfigContract,
   SeoMetaContract,
   SystemPagesCopyContract,
-} from '../../../block-contracts';
+} from '@contracts';
 
 const FALLBACK_SITE_URL = 'https://smallinvasion.com';
 

@@ -1,7 +1,7 @@
 import type {
   ExperienceConfigContract,
   LegalDocumentBlockContract,
-} from '../../../../block-contracts';
+} from '@contracts';
 import {
   LegalTransmitProvider,
   LegalTransmitTrigger,

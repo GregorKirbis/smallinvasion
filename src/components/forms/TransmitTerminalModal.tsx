@@ -10,7 +10,7 @@ import type {
   TransmissionSubmissionResponse,
   TransmissionTriggerSource,
   TransmitTerminalCopyContract,
-} from '../../../../block-contracts';
+} from '@contracts';
 import {
   AlertBanner,
   SmartLink,

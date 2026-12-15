@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import type { SpatialExperienceBlockContract } from '../../../../block-contracts';
+import type { SpatialExperienceBlockContract } from '@contracts';
 import { RenderBlocks } from '@/blocks/RenderBlocks';
 import { getAllScenes, getExperienceConfig, getPublishedPageBySlug } from '@/lib/cms';
 import { buildPageMetadata } from '@/lib/seo';

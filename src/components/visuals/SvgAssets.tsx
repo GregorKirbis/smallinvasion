@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import type * as React from 'react';
 
-import type { SvgAssetLabel } from '../../../../block-contracts';
+import type { SvgAssetLabel } from '@contracts';
 
 export interface BaseSvgAssetProps {
   readonly label?: SvgAssetLabel;

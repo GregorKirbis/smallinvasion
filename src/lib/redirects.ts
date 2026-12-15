@@ -1,4 +1,4 @@
-import type { RedirectRuleContract } from '../../../block-contracts';
+import type { RedirectRuleContract } from '@contracts';
 
 export const REDIRECT_RULES: ReadonlyArray<RedirectRuleContract> = [
   {

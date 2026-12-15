@@ -7,7 +7,7 @@ import {
   updateTransmissionDeliveryStatus,
 } from '@/lib/cms';
 
-import type { TransmissionSubmissionResponse } from '../../../../../block-contracts';
+import type { TransmissionSubmissionResponse } from '@contracts';
 
 export const dynamic = 'force-dynamic';
 

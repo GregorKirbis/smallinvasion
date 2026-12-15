@@ -2,7 +2,7 @@ import type {
   ExperienceConfigContract,
   SpatialExperienceBlockContract,
   SpatialSceneContract,
-} from '../../../../block-contracts';
+} from '@contracts';
 import { SemanticMirrorTransmitButton } from '../../components/forms/SemanticMirrorTransmitButton';
 import { SpatialExperienceClient } from '../../components/motion/SpatialExperienceClient';
 import { SmartLink } from '../../components/ui/smart-link';

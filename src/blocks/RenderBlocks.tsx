@@ -2,7 +2,7 @@ import type {
   ExperienceConfigContract,
   PageSectionBlock,
   SpatialSceneContract,
-} from '../../../block-contracts';
+} from '@contracts';
 import { LegalDocumentBlockComponent } from './LegalDocument/Component';
 import { SpatialExperienceBlockComponent } from './SpatialExperience/Component';
 

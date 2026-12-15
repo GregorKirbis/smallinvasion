@@ -5,7 +5,7 @@ import type * as React from 'react';
 import type {
   ExperienceConfigContract,
   SpatialSceneContract,
-} from '../../../../block-contracts';
+} from '@contracts';
 import { SmartLink } from '../ui/smart-link';
 import {
   HudPhaseMarkersSvg,

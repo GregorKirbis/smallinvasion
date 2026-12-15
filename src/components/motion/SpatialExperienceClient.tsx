@@ -7,7 +7,7 @@ import type {
   SpatialExperienceBlockContract,
   SpatialSceneContract,
   TransmissionTriggerSource,
-} from '../../../../block-contracts';
+} from '@contracts';
 import { TransmitTerminalModal } from '../forms/TransmitTerminalModal';
 import { CornerMicroHud, type CornerMicroHudRefs } from '../visuals/CornerMicroHud';
 import { SpatialStageLoader } from '../visuals/SpatialStageLoader';

@@ -1,6 +1,6 @@
 'use client';
 
-import type { TransmissionTriggerSource } from '../../../../block-contracts';
+import type { TransmissionTriggerSource } from '@contracts';
 
 export interface SemanticMirrorTransmitButtonProps {
   readonly label: string;
