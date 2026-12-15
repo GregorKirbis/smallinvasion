@@ -1,7 +1,7 @@
 const currentDir =
-  process.env.APP_CURRENT_DIR || '/srv/apps/smallinvasion/current';
+  process.env.APP_CURRENT_DIR || '/var/www/smallinvasion/current';
 const logsDir =
-  process.env.APP_LOGS_DIR || '/srv/apps/smallinvasion/shared/logs';
+  process.env.APP_LOGS_DIR || '/var/www/smallinvasion/shared/logs';
 
 module.exports = {
   apps: [

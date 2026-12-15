@@ -1,18 +1,18 @@
 # Produkcijska namestitev: `smallinvasion` (GitHub Actions -> PM2 + Nginx + PostgreSQL)
 
-Arhitektura uporablja gradnjo v GitHub Actions (`ubuntu-latest`), prenos standalone paketa z `rsync` v `/srv/apps/smallinvasion/releases/<id>`, atomični preklop simbolne povezave `current`, PM2 nadzor na `127.0.0.1:3010` in obstoječi Nginx + PostgreSQL na VPS-u.
+Arhitektura uporablja gradnjo v GitHub Actions (`ubuntu-latest`), prenos standalone paketa z `rsync` v `/var/www/smallinvasion/releases/<id>`, atomični preklop simbolne povezave `current`, PM2 nadzor na `127.0.0.1:3010` in obstoječi Nginx + PostgreSQL na VPS-u.
 
 ---
 
 ## 1. Enkratna priprava VPS-a
 
 1. **Struktura map in `shared/.env`:**
-   Na VPS-u kot deploy uporabnik (z dostopom do `/srv/apps`) zaženi:
+   Na VPS-u kot deploy uporabnik (z dostopom do `/var/www`) zaženi:
    ```bash
    bash deploy-pm2-nginx/init-vps.sh
-   nano /srv/apps/smallinvasion/shared/.env
+   nano /var/www/smallinvasion/shared/.env
    ```
-   V `/srv/apps/smallinvasion/shared/.env` vpiši pravo geslo za PostgreSQL (`DATABASE_URI`), e-poštne podatke in začetni `SEED_ADMIN_PASSWORD`. Skripta je že zgenerirala varen `PAYLOAD_SECRET` in nastavila `chmod 600`.
+   V `/var/www/smallinvasion/shared/.env` vpiši pravo geslo za PostgreSQL (`DATABASE_URI`), e-poštne podatke in začetni `SEED_ADMIN_PASSWORD`. Skripta je že zgenerirala varen `PAYLOAD_SECRET` in nastavila `chmod 600`.
 
 2. **Izolirana PostgreSQL baza:**
    Zaženi `sudo -u postgres psql` in izvedi SQL blok, ki ga izpiše `init-vps.sh` (ustvari vlogo `smallinvasion_app` in bazo `smallinvasion_db` z `REVOKE ALL ... FROM PUBLIC`).
@@ -37,12 +37,12 @@ Arhitektura uporablja gradnjo v GitHub Actions (`ubuntu-latest`), prenos standal
 
 ### Obvezni **Repository Secrets**:
 - `VPS_HOST` — IP naslov ali gostiteljsko ime VPS-a
-- `VPS_USER` — SSH uporabnik na VPS-u (z dovoljenji za `/srv/apps/smallinvasion` in `pm2`)
+- `VPS_USER` — SSH uporabnik na VPS-u (z dovoljenji za `/var/www/smallinvasion` in `pm2`)
 - `VPS_SSH_KEY` — zasebni SSH ključ (OpenSSH format) za prijavo brez gesla
 - `VPS_SSH_PORT` *(opcijsko)* — SSH vrata, če niso privzeta `22`
 
 ### Opcijske **Repository Variables**:
-- `VPS_APP_DIR` — privzeto `/srv/apps/smallinvasion`
+- `VPS_APP_DIR` — privzeto `/var/www/smallinvasion`
 - `APP_PORT` — privzeto `3010`
 - `NEXT_PUBLIC_SITE_URL` — privzeto `https://smallinvasion.com`
 
@@ -65,7 +65,7 @@ Arhitektura uporablja gradnjo v GitHub Actions (`ubuntu-latest`), prenos standal
 
 3. **Ročni 2-sekundni rollback (če je potreben po izdaji):**
    ```bash
-   ls -1 /srv/apps/smallinvasion/releases
-   ln -sfn /srv/apps/smallinvasion/releases/<PREJSNJI_ID> /srv/apps/smallinvasion/current
-   pm2 reload /srv/apps/smallinvasion/current/ecosystem.config.cjs --update-env
+   ls -1 /var/www/smallinvasion/releases
+   ln -sfn /var/www/smallinvasion/releases/<PREJSNJI_ID> /var/www/smallinvasion/current
+   pm2 reload /var/www/smallinvasion/current/ecosystem.config.cjs --update-env
    ```

@@ -74,7 +74,7 @@ jobs:
 
       - name: Rsync release to VPS
         env:
-          VPS_APP_DIR: ${{ vars.VPS_APP_DIR || '/srv/apps/smallinvasion' }}
+          VPS_APP_DIR: ${{ vars.VPS_APP_DIR || '/var/www/smallinvasion' }}
         run: |
           set -euo pipefail
           RELEASE_ID="$(date -u +%Y%m%d%H%M%S)-${GITHUB_SHA::7}"
@@ -84,7 +84,7 @@ jobs:
 
       - name: Atomic switch, healthcheck and automatic rollback
         env:
-          VPS_APP_DIR: ${{ vars.VPS_APP_DIR || '/srv/apps/smallinvasion' }}
+          VPS_APP_DIR: ${{ vars.VPS_APP_DIR || '/var/www/smallinvasion' }}
           APP_PORT: ${{ vars.APP_PORT || '3010' }}
         run: |
           set -euo pipefail

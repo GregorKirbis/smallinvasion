@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-APP_DIR="${1:-/srv/apps/smallinvasion}"
+APP_DIR="${1:-/var/www/smallinvasion}"
 ENV_FILE="$APP_DIR/shared/.env"
 
 echo "==> Creating directory structure in $APP_DIR"
