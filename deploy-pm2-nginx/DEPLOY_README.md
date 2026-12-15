@@ -1,6 +1,6 @@
 # Produkcijska namestitev: `smallinvasion` (GitHub Actions -> PM2 + Nginx + PostgreSQL)
 
-Arhitektura uporablja gradnjo v GitHub Actions (`ubuntu-latest`), prenos standalone paketa z `rsync` v `/var/www/smallinvasion/releases/<id>`, atomični preklop simbolne povezave `current`, PM2 nadzor na `127.0.0.1:3010` in obstoječi Nginx + PostgreSQL na VPS-u.
+Arhitektura uporablja gradnjo v GitHub Actions (`ubuntu-latest`), prenos standalone paketa z `rsync` v `/var/www/smallinvasion/releases/<id>`, atomični preklop simbolne povezave `current`, PM2 nadzor na `127.0.0.1:3005` in obstoječi Nginx + PostgreSQL na VPS-u.
 
 ---
 
@@ -43,7 +43,7 @@ Arhitektura uporablja gradnjo v GitHub Actions (`ubuntu-latest`), prenos standal
 
 ### Opcijske **Repository Variables**:
 - `VPS_APP_DIR` — privzeto `/var/www/smallinvasion`
-- `APP_PORT` — privzeto `3010`
+- `APP_PORT` — privzeto `3005`
 - `NEXT_PUBLIC_SITE_URL` — privzeto `https://smallinvasion.com`
 
 ---
@@ -54,13 +54,13 @@ Arhitektura uporablja gradnjo v GitHub Actions (`ubuntu-latest`), prenos standal
    ```bash
    git push origin main
    ```
-   Workflow `.github/workflows/deploy.yml` samodejno zgradi paket, ga prenese z `rsync`, preklopi `current` in preveri `http://127.0.0.1:3010/api/health`. Če healthcheck ne uspe v 30 s, se samodejno povrne prejšnja različica.
+   Workflow `.github/workflows/deploy.yml` samodejno zgradi paket, ga prenese z `rsync`, preklopi `current` in preveri `http://127.0.0.1:3005/api/health`. Če healthcheck ne uspe v 30 s, se samodejno povrne prejšnja različica.
 
 2. **Preverjanje dnevnikov in stanja PM2 na VPS-u:**
    ```bash
    pm2 status
    pm2 logs smallinvasion --lines 100
-   curl -fsS http://127.0.0.1:3010/api/health
+   curl -fsS http://127.0.0.1:3005/api/health
    ```
 
 3. **Ročni 2-sekundni rollback (če je potreben po izdaji):**

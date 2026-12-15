@@ -85,7 +85,7 @@ jobs:
       - name: Atomic switch, healthcheck and automatic rollback
         env:
           VPS_APP_DIR: ${{ vars.VPS_APP_DIR || '/var/www/smallinvasion' }}
-          APP_PORT: ${{ vars.APP_PORT || '3010' }}
+          APP_PORT: ${{ vars.APP_PORT || '3005' }}
         run: |
           set -euo pipefail
           ssh vps-target "APP_DIR='$VPS_APP_DIR' RELEASE_ID='$RELEASE_ID' APP_PORT='$APP_PORT' bash -s" <<'EOF'

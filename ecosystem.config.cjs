@@ -19,7 +19,7 @@ module.exports = {
       env: {
         NODE_ENV: 'production',
         HOSTNAME: '127.0.0.1',
-        PORT: process.env.PORT || 3010,
+        PORT: process.env.PORT || 3005,
       },
       out_file: `${logsDir}/out.log`,
       error_file: `${logsDir}/error.log`,
