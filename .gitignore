@@ -1,0 +1,27 @@
+# Dependencies & package manager
+node_modules/
+.pnpm-store/
+
+# Next.js & build outputs
+.next/
+out/
+dist/
+_release/
+tsconfig.tsbuildinfo
+
+# Environment files (keep .env.example)
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Runtime caches & uploaded media
+cache/
+media/
+uploads/
+
+# Logs & OS artifacts
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store

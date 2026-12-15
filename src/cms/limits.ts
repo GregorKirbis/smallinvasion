@@ -1,0 +1,51 @@
+import type { BLOCK_LIMITS } from '@contracts';
+
+export const CMS_BLOCK_LIMITS = {
+  seo: {
+    metaTitleMin: 30,
+    metaTitleMax: 65,
+    metaDescriptionMin: 90,
+    metaDescriptionMax: 165,
+  },
+  scene: {
+    phaseNameMax: 24,
+    altitudeDisplayMax: 24,
+    velocityDisplayMax: 24,
+    disciplineTagMax: 48,
+    headlineMin: 3,
+    headlineMax: 48,
+    sublineMin: 12,
+    sublineMax: 95,
+    ctaLabelMax: 32,
+    ctaKickerMax: 64,
+    srOnlyDescriptionMax: 180,
+    requiredSceneCount: 5,
+  },
+  legalDocument: {
+    eyebrowMax: 48,
+    headlineMax: 64,
+    leadMax: 200,
+    sectionTitleMax: 72,
+    paragraphMin: 20,
+    paragraphMax: 650,
+    minSections: 3,
+    maxSections: 8,
+    minParagraphsPerSection: 1,
+    maxParagraphsPerSection: 5,
+  },
+  transmissionForm: {
+    senderNameMin: 2,
+    senderNameMax: 80,
+    workEmailMax: 120,
+    companyNameMin: 2,
+    companyNameMax: 100,
+    missionBriefMin: 10,
+    missionBriefMax: 1500,
+    minSubmitDelayMs: 1800,
+  },
+  hud: {
+    taglineMax: 40,
+    transmitLabelMax: 20,
+    soundLabelMax: 20,
+  },
+} as const satisfies typeof BLOCK_LIMITS;

@@ -1,0 +1,142 @@
+name: Deploy smallinvasion to VPS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-smallinvasion
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Next.js standalone (offline-safe)
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+          SITE_NOINDEX: 'false'
+          DATABASE_URI: 'postgres://offline:5432/none'
+          PAYLOAD_SECRET: 'ci-build-placeholder-secret-min-32chars'
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://smallinvasion.com' }}
+        run: pnpm build
+
+      - name: Assemble _release package
+        run: |
+          set -euo pipefail
+          rm -rf _release
+          mkdir -p _release/.next
+          cp -a .next/standalone/. _release/
+          rm -f _release/.env _release/.env.local
+          cp -a .next/static _release/.next/static
+          cp -a public _release/public
+          cp ecosystem.config.cjs _release/ecosystem.config.cjs
+
+      - name: Configure SSH access
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_SSH_PORT: ${{ secrets.VPS_SSH_PORT || '22' }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$VPS_SSH_KEY" > "$HOME/.ssh/id_vps"
+          chmod 600 "$HOME/.ssh/id_vps"
+          ssh-keyscan -p "$VPS_SSH_PORT" -H "$VPS_HOST" >> "$HOME/.ssh/known_hosts"
+          {
+            echo "Host vps-target"
+            echo "  HostName $VPS_HOST"
+            echo "  User ${{ secrets.VPS_USER }}"
+            echo "  Port $VPS_SSH_PORT"
+            echo "  IdentityFile $HOME/.ssh/id_vps"
+            echo "  IdentitiesOnly yes"
+          } > "$HOME/.ssh/config"
+          chmod 600 "$HOME/.ssh/config"
+
+      - name: Rsync release to VPS
+        env:
+          VPS_APP_DIR: ${{ vars.VPS_APP_DIR || '/srv/apps/smallinvasion' }}
+        run: |
+          set -euo pipefail
+          RELEASE_ID="$(date -u +%Y%m%d%H%M%S)-${GITHUB_SHA::7}"
+          echo "RELEASE_ID=$RELEASE_ID" >> "$GITHUB_ENV"
+          ssh vps-target "mkdir -p '$VPS_APP_DIR/releases/$RELEASE_ID'"
+          rsync -az --delete _release/ "vps-target:${VPS_APP_DIR}/releases/${RELEASE_ID}/"
+
+      - name: Atomic switch, healthcheck and automatic rollback
+        env:
+          VPS_APP_DIR: ${{ vars.VPS_APP_DIR || '/srv/apps/smallinvasion' }}
+          APP_PORT: ${{ vars.APP_PORT || '3010' }}
+        run: |
+          set -euo pipefail
+          ssh vps-target "APP_DIR='$VPS_APP_DIR' RELEASE_ID='$RELEASE_ID' APP_PORT='$APP_PORT' bash -s" <<'EOF'
+          set -euo pipefail
+          RELEASE_DIR="$APP_DIR/releases/$RELEASE_ID"
+
+          if [ ! -f "$APP_DIR/shared/.env" ]; then
+            echo "ERROR: Missing $APP_DIR/shared/.env. Run deploy-pm2-nginx/init-vps.sh first." >&2
+            exit 1
+          fi
+
+          mkdir -p "$APP_DIR/shared/uploads" "$APP_DIR/shared/logs"
+          ln -sfn "$APP_DIR/shared/.env" "$RELEASE_DIR/.env"
+          rm -rf "$RELEASE_DIR/media"
+          ln -sfn "$APP_DIR/shared/uploads" "$RELEASE_DIR/media"
+
+          PREV_TARGET="$(readlink -f "$APP_DIR/current" || true)"
+          ln -sfn "$RELEASE_DIR" "$APP_DIR/current"
+
+          PORT="$APP_PORT" APP_CURRENT_DIR="$APP_DIR/current" \
+            pm2 startOrReload "$APP_DIR/current/ecosystem.config.cjs" --update-env
+          pm2 save
+
+          HEALTH_URL="http://127.0.0.1:${APP_PORT}/api/health"
+          HEALTHY=0
+          for i in $(seq 1 15); do
+            if curl -fsS --max-time 2 "$HEALTH_URL" >/dev/null 2>&1; then
+              HEALTHY=1
+              break
+            fi
+            sleep 2
+          done
+
+          if [ "$HEALTHY" -ne 1 ]; then
+            echo "ERROR: Healthcheck failed on $HEALTH_URL; triggering automatic rollback." >&2
+            if [ -n "$PREV_TARGET" ] && [ -d "$PREV_TARGET" ] && [ "$PREV_TARGET" != "$RELEASE_DIR" ]; then
+              ln -sfn "$PREV_TARGET" "$APP_DIR/current"
+              PORT="$APP_PORT" APP_CURRENT_DIR="$APP_DIR/current" \
+                pm2 reload "$APP_DIR/current/ecosystem.config.cjs" --update-env || true
+              pm2 save || true
+              echo "Rolled back current -> $PREV_TARGET" >&2
+            fi
+            exit 1
+          fi
+
+          ACTIVE_BASENAME="$(basename "$(readlink -f "$APP_DIR/current")")"
+          cd "$APP_DIR/releases"
+          for OLD_REL in $(ls -1 | sort -r | tail -n +4); do
+            if [ "$OLD_REL" != "$ACTIVE_BASENAME" ]; then
+              rm -rf "$APP_DIR/releases/$OLD_REL"
+            fi
+          done
+          echo "Deploy succeeded: $RELEASE_ID -> $APP_DIR/current"
+          EOF
