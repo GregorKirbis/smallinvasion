@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" role="img" aria-labelledby="si-transmit-title si-transmit-desc">
+  <title id="si-transmit-title">Direct Uplink Transmit Vector Icon</title>
+  <desc id="si-transmit-desc">Tactical 24x24 telemetry transmission vector featuring an open calibration reticle bracket (#transmit-reticle) and directional orbital signal beam (#transmit-beam) using OKLCH CSS variables.</desc>
+  <g id="transmit-reticle" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" vector-effect="non-scaling-stroke">
+    <polyline points="9,4 4,4 4,20 20,20 20,15" />
+    <line x1="4" y1="12" x2="6" y2="12" />
+    <line x1="12" y1="18" x2="12" y2="20" />
+    <circle cx="9" cy="15" r="2" fill="var(--accent, currentColor)" stroke="none" />
+  </g>
+  <g id="transmit-beam" stroke="var(--accent, currentColor)" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter" vector-effect="non-scaling-stroke">
+    <line x1="9" y1="15" x2="19" y2="5" />
+    <polyline points="14,5 19,5 19,10" />
+    <path d="M12,9 A5,5 0 0 1 15,12" stroke="currentColor" />
+  </g>
+</svg>

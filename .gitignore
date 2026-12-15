@@ -17,8 +17,8 @@ tsconfig.tsbuildinfo
 
 # Runtime caches & uploaded media
 cache/
-media/
-uploads/
+/media/
+/uploads/
 
 # Logs & OS artifacts
 *.log

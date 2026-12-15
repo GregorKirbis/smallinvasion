@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" role="img" aria-labelledby="si-reticle-title si-reticle-desc">
+  <title id="si-reticle-title">Tactical HUD Calibration Reticle</title>
+  <desc id="si-reticle-desc">Precision 48x48 aerospace calibration reticle for HUD corners and the transmission terminal modal, built on an integer 8px grid with 1.25px non-scaling strokes and OKLCH variables.</desc>
+  <g id="reticle-brackets" stroke="var(--border-strong, currentColor)" stroke-width="1.25" stroke-linecap="square" stroke-linejoin="miter" vector-effect="non-scaling-stroke">
+    <polyline points="4,12 4,4 12,4" />
+    <polyline points="36,4 44,4 44,12" />
+    <polyline points="44,36 44,44 36,44" />
+    <polyline points="12,44 4,44 4,36" />
+  </g>
+  <g id="reticle-axes" stroke="var(--border-hairline, currentColor)" stroke-width="1.25" stroke-linecap="square" vector-effect="non-scaling-stroke" opacity="0.55">
+    <line x1="24" y1="4" x2="24" y2="11" />
+    <line x1="24" y1="37" x2="24" y2="44" />
+    <line x1="4" y1="24" x2="11" y2="24" />
+    <line x1="37" y1="24" x2="44" y2="24" />
+    <line x1="12" y1="12" x2="15" y2="15" />
+    <line x1="36" y1="12" x2="33" y2="15" />
+    <line x1="12" y1="36" x2="15" y2="33" />
+    <line x1="36" y1="36" x2="33" y2="33" />
+  </g>
+  <g id="reticle-ring" stroke="currentColor" stroke-width="1.25" stroke-linecap="square" vector-effect="non-scaling-stroke">
+    <path d="M24,11 A13,13 0 0 1 37,24" opacity="0.85" />
+    <path d="M37,24 A13,13 0 0 1 24,37" opacity="0.45" />
+    <path d="M24,37 A13,13 0 0 1 11,24" opacity="0.85" />
+    <path d="M11,24 A13,13 0 0 1 24,11" opacity="0.45" />
+  </g>
+  <g id="reticle-core" stroke="var(--accent, currentColor)" stroke-width="1.25" stroke-linecap="square" vector-effect="non-scaling-stroke">
+    <line x1="24" y1="18" x2="24" y2="21" />
+    <line x1="24" y1="27" x2="24" y2="30" />
+    <line x1="18" y1="24" x2="21" y2="24" />
+    <line x1="27" y1="24" x2="30" y2="24" />
+    <circle cx="24" cy="24" r="2" fill="var(--accent, currentColor)" stroke="none" />
+  </g>
+</svg>

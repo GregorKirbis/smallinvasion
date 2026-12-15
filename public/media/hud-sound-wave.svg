@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" role="img" aria-labelledby="si-sound-title si-sound-desc">
+  <title id="si-sound-title">Spatial Audio Waveform Indicator</title>
+  <desc id="si-sound-desc">Tactical 24x24 audio telemetry icon with separable active harmonic wave bars (#wave-bars) and muted silence baseline (#wave-muted) bound to OKLCH CSS variables.</desc>
+  <style>
+    #wave-bars {
+      opacity: var(--wave-active-opacity, 0.28);
+    }
+    #wave-muted {
+      opacity: var(--wave-muted-opacity, 1);
+    }
+    #wave-bar-1, #wave-bar-2, #wave-bar-3, #wave-bar-4, #wave-bar-5 {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+  </style>
+  <g id="wave-bars" stroke="var(--sound-active-stroke, currentColor)" stroke-width="1.5" stroke-linecap="square" vector-effect="non-scaling-stroke">
+    <line id="wave-bar-1" x1="4" y1="9" x2="4" y2="15" />
+    <line id="wave-bar-2" x1="8" y1="6" x2="8" y2="18" />
+    <line id="wave-bar-3" x1="12" y1="4" x2="12" y2="20" stroke="var(--accent, currentColor)" />
+    <line id="wave-bar-4" x1="16" y1="7" x2="16" y2="17" />
+    <line id="wave-bar-5" x1="20" y1="10" x2="20" y2="14" />
+  </g>
+  <g id="wave-muted" stroke="var(--accent, currentColor)" stroke-width="1.5" stroke-linecap="square" vector-effect="non-scaling-stroke">
+    <line x1="4" y1="20" x2="20" y2="4" />
+  </g>
+</svg>
