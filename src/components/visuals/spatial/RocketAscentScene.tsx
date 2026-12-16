@@ -45,6 +45,7 @@ import {
   buildSignalTransmitter,
 } from './rocket-builder';
 import type { ProceduralSpatialAudio } from './audio-engine';
+import { probeHardwareWebgl } from '../webgl-probe';
 
 export interface SpatialTelemetrySnapshot {
   readonly progress: number;
@@ -1116,14 +1117,7 @@ export function RocketAscentScene({
   const [webglAvailable, setWebglAvailable] = useState(true);
 
   useEffect(() => {
-    let glReady = true;
-    try {
-      const probe = document.createElement('canvas');
-      const glCtx = probe.getContext('webgl2') || probe.getContext('webgl');
-      if (!glCtx) glReady = false;
-    } catch {
-      glReady = false;
-    }
+    const glReady = probeHardwareWebgl();
     setWebglAvailable(glReady);
     callbacksRef.current.onWebglAvailabilityChange?.(glReady);
     if (!glReady) {
@@ -1180,7 +1174,12 @@ export function RocketAscentScene({
               dpr={[1, 1.5]}
               frameloop={frameloop}
               camera={{ fov: 42, near: 0.1, far: 900 }}
-              gl={{ antialias: false, powerPreference: 'high-performance', stencil: false }}
+              gl={{
+                antialias: false,
+                powerPreference: 'high-performance',
+                stencil: false,
+                failIfMajorPerformanceCaveat: true,
+              }}
               onCreated={() => reportProgress(25)}
             >
               <AdaptiveDpr pixelated />

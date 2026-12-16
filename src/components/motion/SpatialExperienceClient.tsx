@@ -34,7 +34,7 @@ const FALLBACK_GRADIENTS = [
   'linear-gradient(175deg, oklch(0.220 0.018 248) 0%, oklch(0.330 0.022 244) 56%, oklch(0.470 0.020 236) 100%)',
   'linear-gradient(180deg, oklch(0.165 0.022 258) 0%, oklch(0.245 0.036 252) 78%, oklch(0.510 0.088 238) 100%)',
   'linear-gradient(160deg, oklch(0.135 0.012 255) 0%, oklch(0.185 0.020 250) 70%, oklch(0.380 0.055 245) 100%)',
-  'radial-gradient(circle at 60% 34%, oklch(0.640 0.145 48 / 0.42), transparent 55%), linear-gradient(180deg, oklch(0.075 0.006 250) 0%, oklch(0.145 0.014 245) 100%)',
+  'radial-gradient(circle at 60% 34%, oklch(0.640 0.145 48 / 0.42), oklch(0.640 0.145 48 / 0) 55%), linear-gradient(180deg, oklch(0.075 0.006 250) 0%, oklch(0.145 0.014 245) 100%)',
 ] as const;
 
 const INITIAL_TRIGGER: TransmissionTriggerSource = 'hud_transmit';
@@ -65,6 +65,7 @@ export function SpatialExperienceClient({
     invalidateCanvas: (() => void) | null;
     webglAvailable: boolean;
     fallbackBackdrop: HTMLDivElement | null;
+    fallbackBackplateLayer: HTMLDivElement | null;
     fallbackEdgeMist: HTMLDivElement | null;
     scenes: (HTMLElement | null)[];
     scene5Cta: HTMLButtonElement | null;
@@ -88,6 +89,7 @@ export function SpatialExperienceClient({
     invalidateCanvas: null,
     webglAvailable: true,
     fallbackBackdrop: null,
+    fallbackBackplateLayer: null,
     fallbackEdgeMist: null,
     scenes: [],
     scene5Cta: null,
@@ -431,6 +433,10 @@ export function SpatialExperienceClient({
         rt.fallbackEdgeMist.style.opacity = String(s1);
         rt.fallbackEdgeMist.style.display = s1 > 0.005 ? 'block' : 'none';
       }
+      if (rt.fallbackBackplateLayer) {
+        rt.fallbackBackplateLayer.style.opacity = s1.toFixed(3);
+        rt.fallbackBackplateLayer.style.display = s1 > 0.005 ? 'block' : 'none';
+      }
       if (rt.fallbackBackdrop) {
         const gradIdx = t < 0.16 ? 0 : t < 0.4 ? 1 : t < 0.65 ? 2 : t < 0.85 ? 3 : 4;
         rt.fallbackBackdrop.style.background = FALLBACK_GRADIENTS[gradIdx];
@@ -677,6 +683,11 @@ export function SpatialExperienceClient({
   }, [triggerStageReady]);
 
   React.useEffect(() => {
+    if (!webglUnavailable) return;
+    applyFallbackProgress(scrollTargetRef.current);
+  }, [applyFallbackProgress, webglUnavailable]);
+
+  React.useEffect(() => {
     if (loaderPhase !== 'fading') return;
     if (runtimeRefs.current.reducedMotion) {
       setLoaderPhase('hidden');
@@ -709,7 +720,29 @@ export function SpatialExperienceClient({
         }}
         id="fallback-backdrop"
         aria-hidden="true"
-      />
+      >
+        {webglUnavailable && block.backplateMedia?.url ? (
+          <div
+            ref={(el) => {
+              runtimeRefs.current.fallbackBackplateLayer = el;
+            }}
+            className="fallback-backplate-layer"
+            aria-hidden="true"
+          >
+            <img
+              src={block.backplateMedia.url}
+              alt=""
+              aria-hidden="true"
+              fetchPriority="high"
+              decoding="async"
+              width={block.backplateMedia.width}
+              height={block.backplateMedia.height}
+              className="fallback-backplate-img"
+            />
+            <div className="fallback-backplate-atmosphere" aria-hidden="true" />
+          </div>
+        ) : null}
+      </div>
       {webglUnavailable ? (
         <div
           ref={(el) => {

@@ -384,6 +384,7 @@ samp {
   inset: 0;
   z-index: 0;
   pointer-events: none;
+  overflow: hidden;
   opacity: 0;
   transition: opacity 450ms var(--ease-out-expo), background 450ms var(--ease-out-expo);
   background: linear-gradient(155deg, oklch(0.985 0.004 85) 0%, oklch(0.925 0.008 240) 50%, oklch(0.870 0.010 245) 100%);
@@ -396,6 +397,45 @@ samp {
 body.webgl-fallback #fallback-backdrop,
 [data-webgl-fallback="true"] #fallback-backdrop {
   opacity: 1;
+}
+
+.fallback-backplate-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.fallback-backplate-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 65% 47%;
+  display: block;
+  user-select: none;
+}
+
+.fallback-backplate-atmosphere {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      105deg,
+      oklch(0.955 0.005 85 / 0.82) 0%,
+      oklch(0.955 0.005 85 / 0.64) 24%,
+      oklch(0.955 0.005 85 / 0.28) 46%,
+      oklch(0.955 0.005 85 / 0.04) 64%,
+      oklch(0.955 0.005 85 / 0) 76%
+    ),
+    linear-gradient(
+      180deg,
+      oklch(0.967 0.004 85 / 0.56) 0%,
+      oklch(0.967 0.004 85 / 0.22) 16%,
+      oklch(0.967 0.004 85 / 0) 32%
+    );
 }
 
 #hud-edge-scrim {
@@ -2485,6 +2525,26 @@ body.webgl-fallback #fallback-backdrop,
    RESPONSIVE PORTRAIT ADAPTATION (390x844 MOBILE SAFE CLEARANCE + [R3-FIX-1])
    ============================================================================ */
 @media (max-width: 820px) {
+  .fallback-backplate-img {
+    object-position: 62% 34%;
+  }
+
+  .fallback-backplate-atmosphere {
+    background:
+      linear-gradient(
+        0deg,
+        oklch(0.955 0.005 85 / 0.90) 0%,
+        oklch(0.955 0.005 85 / 0.72) 22%,
+        oklch(0.955 0.005 85 / 0.30) 42%,
+        oklch(0.955 0.005 85 / 0) 60%
+      ),
+      linear-gradient(
+        180deg,
+        oklch(0.967 0.004 85 / 0.54) 0%,
+        oklch(0.967 0.004 85 / 0) 24%
+      );
+  }
+
   #scene01-edge-mist,
   .scene01-edge-mist {
     background: radial-gradient(
