@@ -8,7 +8,7 @@
     "build": "NODE_OPTIONS=\"${NODE_OPTIONS:---max-old-space-size=2560}\" next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "seed": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx src/seed/seed.ts",
+    "seed": "NODE_ENV=production node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx src/seed/seed.ts",
     "payload": "payload"
   },
   "dependencies": {

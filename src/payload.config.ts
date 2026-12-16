@@ -55,7 +55,7 @@ export default buildConfig({
   db: postgresAdapter({
     blocksAsJSON: true,
     migrationDir: path.resolve(dirname, 'migrations'),
-    push: process.env.NODE_ENV !== 'production',
+    push: process.env.PAYLOAD_PUSH === 'true',
     prodMigrations: migrations,
     pool: {
       connectionString:
