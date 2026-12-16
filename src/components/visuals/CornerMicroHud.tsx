@@ -116,6 +116,11 @@ export function CornerMicroHud({
               ? hud.topRight.soundMuteAriaLabel
               : hud.topRight.soundUnmuteAriaLabel
           }
+          title={
+            isAudioActive
+              ? hud.topRight.soundActiveLabel
+              : hud.topRight.soundMutedLabel
+          }
           onClick={onToggleAudio}
         >
           <HudSoundWaveSvg
@@ -124,7 +129,7 @@ export function CornerMicroHud({
             barRefs={refs.soundWaveBarsRef}
             decorative
           />
-          <span ref={refs.soundLabelRef} id="sound-label">
+          <span ref={refs.soundLabelRef} id="sound-label" className="sr-only">
             {isAudioActive
               ? hud.topRight.soundActiveLabel
               : hud.topRight.soundMutedLabel}

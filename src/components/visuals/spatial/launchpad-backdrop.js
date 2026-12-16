@@ -81,17 +81,113 @@ const BACKDROP_FRAG = /* glsl */ `
     float mastProtect = (1.0 - skyMask) * (1.0 - smoothstep(0.01, 0.24, uLiftT));
     float topFade = mix(skyTopFade, max(skyTopFade, structTopFade), mastProtect * 0.94);
 
+    // Seamless horizontal atmospheric edge dissolve (prevents any hard vertical quad cut during liftoff/parallax)
+    float hFadeWidth = clamp(mix(0.025, 0.22, uLiftT), 0.02, 0.45);
+    float leftFade = smoothstep(0.0, hFadeWidth, vUv.x);
+    float rightFade = 1.0 - smoothstep(1.0 - hFadeWidth, 1.0, vUv.x);
+    float sideFade = leftFade * rightFade;
+    col = mix(domeCol, col, sideFade);
+
     float bottomFade = smoothstep(0.0, 0.025, vUv.y);
+    col = mix(domeCol, col, bottomFade);
 
     // Portrait mobile only: softly dissolve lower slope into SkyDome gradient (zero horizontal bottom seam)
     float portraitMist = uIsPortrait * (1.0 - smoothstep(-0.34, -0.04, ndc.y));
     col = mix(col, domeCol, portraitMist * 0.88);
 
-    float alpha = topFade * bottomFade * uAltitudeFade * (1.0 - portraitMist);
+    float alpha = topFade * bottomFade * sideFade * uAltitudeFade * (1.0 - portraitMist);
     if (alpha <= 0.004) discard;
     gl_FragColor = vec4(col, alpha);
   }
 `;
+
+const PLANE_WIDTH = 29.2;
+const PLANE_HEIGHT = 16.425;
+const BACKDROP_Z = -1.4;
+// Calibrated 1:1 so image flame trench (u = 0.686, y_top = 0.689) stays aligned behind rocket nozzles (0, 2.21, 0)
+const TRENCH_LOCAL_X = (0.686 - 0.5) * PLANE_WIDTH;
+const TRENCH_LOCAL_Y = (0.5 - 0.689) * PLANE_HEIGHT;
+const LEFT_EXT = PLANE_WIDTH * 0.5 + TRENCH_LOCAL_X;
+const RIGHT_EXT = PLANE_WIDTH * 0.5 - TRENCH_LOCAL_X;
+const BOTTOM_EXT = PLANE_HEIGHT * 0.5 + TRENCH_LOCAL_Y;
+const PORTRAIT_COVERAGE_SAMPLES = [0.0, 0.055, 0.135];
+const DESKTOP_COVERAGE_SAMPLES = [0.0, 0.055];
+
+function resolveFallbackViewport() {
+  if (typeof window !== 'undefined' && window.innerHeight > 0 && window.innerWidth > 0) {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const isPortrait = w <= h || w < 820;
+    return { aspect: w / h, fovDeg: isPortrait ? 58 : 42, isPortrait };
+  }
+  return { aspect: 16 / 9, fovDeg: 42, isPortrait: false };
+}
+
+function computeCoverLayout(aspect, fovDeg, isPortrait) {
+  const safeAspect =
+    Number.isFinite(aspect) && aspect > 0 ? Math.max(0.25, Math.min(aspect, 6.0)) : 16 / 9;
+  const safeFov =
+    Number.isFinite(fovDeg) && fovDeg > 5 ? fovDeg : isPortrait ? 58 : 42;
+  const halfFovRad = (safeFov * Math.PI) / 360;
+  const tanHalfV = Math.tan(halfFovRad);
+  const tanHalfH = tanHalfV * safeAspect;
+
+  // Perspective ray anchor on Z = -1.4 through rocket nozzles (0, 2.21, 0) from t = 0 camera
+  const anchorX = isPortrait ? 0.050 : 0.320;
+  const anchorY = isPortrait ? 2.211 : 2.009;
+
+  const samples = isPortrait ? PORTRAIT_COVERAGE_SAMPLES : DESKTOP_COVERAGE_SAMPLES;
+  let needLeft = 0;
+  let needRight = 0;
+  let needBottom = 0;
+
+  for (let i = 0; i < samples.length; i++) {
+    const t = samples[i];
+    const s1 = 1.0 - smoothstepVal(0.04, 0.14, t);
+    const u = t / 0.25;
+    const su = u * u * (3 - 2 * u);
+    const camX = isPortrait ? -0.75 * s1 : -4.07 + 7.52 * su;
+    const ry =
+      t <= 0.028
+        ? 2.25 + Math.pow(t / 0.028, 2) * 0.22
+        : 2.47 +
+          Math.pow((t - 0.028) / 0.222, 2) *
+            (1.85 - 0.85 * ((t - 0.028) / 0.222)) *
+            (42.0 - 2.47);
+    const camY = isPortrait
+      ? ry - 0.05 * s1 + 0.20 * (1.0 - s1)
+      : ry + 2.51 * s1 + 3.65 * (1.0 - s1);
+    const camZ = isPortrait ? 18.6 + 2.4 * s1 : 16.4 + 1.4 * s1;
+    const dZ = camZ - BACKDROP_Z;
+
+    const mg = smoothstepVal(0.035, 0.14, t);
+    const maxTanH = Math.tan(Math.atan(tanHalfH) + 0.028 * mg);
+    const maxTanV = Math.tan(halfFovRad + 0.022 * mg * (isPortrait ? 0.18 : 1.0));
+    const visHalfW = dZ * maxTanH + 0.36 * mg + 0.12;
+    const visHalfH = dZ * maxTanV + 0.20 * mg + 0.12;
+
+    const marginX = 1.2;
+    const marginB = 0.75;
+    needLeft = Math.max(needLeft, anchorX - (camX - visHalfW) + marginX);
+    needRight = Math.max(needRight, camX + visHalfW - anchorX + marginX);
+    if (!isPortrait) {
+      needBottom = Math.max(needBottom, anchorY - (camY - visHalfH) + marginB);
+    }
+  }
+
+  const scale = Math.max(
+    isPortrait ? 0.90 : 1.0,
+    needLeft / LEFT_EXT,
+    needRight / RIGHT_EXT,
+    needBottom / BOTTOM_EXT,
+  );
+
+  return {
+    scale,
+    posX: anchorX - TRENCH_LOCAL_X * scale,
+    posY: anchorY - TRENCH_LOCAL_Y * scale,
+  };
+}
 
 export function buildLaunchpadBackdrop(THREE, options = {}, disposables = []) {
   const textureUrl = options.textureUrl || '/media/launchpad-backplate.webp';
@@ -145,8 +241,7 @@ export function buildLaunchpadBackdrop(THREE, options = {}, disposables = []) {
   }
 
   // Exact 16:9 spatial coastal launchpad plane anchored on Earth (Z = -1.4) directly behind the rocket
-  // Calibrated 1:1 so image flame trench (u = 0.686, y_top = 0.689) sits dead-center under rocket nozzles (0, 2.21, 0)
-  const geo = new THREE.PlaneGeometry(29.2, 16.425, 1, 1);
+  const geo = new THREE.PlaneGeometry(PLANE_WIDTH, PLANE_HEIGHT, 1, 1);
   const mat = new THREE.ShaderMaterial({
     uniforms,
     vertexShader: BACKDROP_VERT,
@@ -156,39 +251,48 @@ export function buildLaunchpadBackdrop(THREE, options = {}, disposables = []) {
     fog: false,
   });
 
-  const computeDesktopCoverScale = () => {
-    const aspect =
-      typeof window !== 'undefined' && window.innerHeight > 0
-        ? window.innerWidth / window.innerHeight
-        : 16 / 9;
-    const visHalfH = Math.tan((21 * Math.PI) / 180) * 19.2;
-    const visHalfW = visHalfH * aspect;
-    const needLeft = Math.abs(-4.07) + visHalfW + 1.6;
-    const needRight = visHalfW - 4.07 + 1.6;
-    const needBottom = 2.21 - (4.76 - visHalfH - 0.8);
-    return Math.max(1.0, needLeft / 19.711, needRight / 9.489, needBottom / 5.3095);
-  };
-
   const mesh = new THREE.Mesh(geo, mat);
-  const initScale = computeDesktopCoverScale();
-  mesh.scale.set(initScale, initScale, 1.0);
-  mesh.position.set(-5.111 * initScale, 2.21 + 2.903 * initScale, -1.4);
   mesh.renderOrder = -2;
 
-  const update = (t, isPortrait, skyShadow, skyMid, skyHigh) => {
+  let cachedAspect = -1;
+  let cachedFovDeg = -1;
+  let cachedIsPortrait = null;
+
+  const applyCoverTransform = (aspect, fovDeg, isPortrait) => {
+    const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : resolveFallbackViewport().aspect;
+    const safeFov = Number.isFinite(fovDeg) && fovDeg > 5 ? fovDeg : isPortrait ? 58 : 42;
+    if (
+      Math.abs(safeAspect - cachedAspect) < 1e-4 &&
+      Math.abs(safeFov - cachedFovDeg) < 1e-3 &&
+      isPortrait === cachedIsPortrait
+    ) {
+      return;
+    }
+    cachedAspect = safeAspect;
+    cachedFovDeg = safeFov;
+    cachedIsPortrait = isPortrait;
+    const layout = computeCoverLayout(safeAspect, safeFov, isPortrait);
+    mesh.scale.set(layout.scale, layout.scale, 1.0);
+    mesh.position.set(layout.posX, layout.posY, BACKDROP_Z);
+    uniforms.uIsPortrait.value = isPortrait ? 1.0 : 0.0;
+  };
+
+  const initVp = resolveFallbackViewport();
+  applyCoverTransform(initVp.aspect, initVp.fovDeg, initVp.isPortrait);
+
+  const resize = (aspect, fovDeg, isPortrait) => {
+    applyCoverTransform(aspect, fovDeg, Boolean(isPortrait));
+  };
+
+  const update = (t, isPortrait, skyShadow, skyMid, skyHigh, aspect, fovDeg) => {
     const liftT = smoothstepVal(0.015, 0.135, t);
     const fade = 1.0 - smoothstepVal(0.045, 0.135, t);
-    if (isPortrait) {
-      mesh.scale.set(0.90, 0.90, 1.0);
-      mesh.position.set(-4.838, 5.005, -1.4);
-    } else {
-      const s = computeDesktopCoverScale();
-      mesh.scale.set(s, s, 1.0);
-      mesh.position.set(-5.111 * s, 2.21 + 2.903 * s, -1.4);
-    }
+    const nextAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : cachedAspect;
+    const nextFov = Number.isFinite(fovDeg) && fovDeg > 5 ? fovDeg : isPortrait ? 58 : 42;
+    applyCoverTransform(nextAspect, nextFov, Boolean(isPortrait));
+
     uniforms.uAltitudeFade.value = fade;
     uniforms.uLiftT.value = liftT;
-    uniforms.uIsPortrait.value = isPortrait ? 1.0 : 0.0;
     uniforms.uSkyShadow.value.copy(skyShadow);
     uniforms.uSkyMid.value.copy(skyMid);
     uniforms.uSkyHigh.value.copy(skyHigh);
@@ -203,7 +307,7 @@ export function buildLaunchpadBackdrop(THREE, options = {}, disposables = []) {
     if (loadedTex) loadedTex.dispose();
   };
 
-  const handle = { mesh, uniforms, update, dispose };
+  const handle = { mesh, uniforms, resize, update, dispose };
   if (Array.isArray(disposables)) disposables.push(handle);
   return handle;
 }

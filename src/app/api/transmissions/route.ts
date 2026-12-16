@@ -79,17 +79,79 @@ function isRateLimited(ip: string, nowMs: number): boolean {
   return false;
 }
 
-async function dispatchMailRelay(data: {
+interface TransmissionMailPayload {
   readonly id: string;
   readonly senderName: string;
   readonly workEmail: string;
   readonly companyName: string;
   readonly missionBrief: string;
   readonly sourceTrigger: string;
-}): Promise<'pending' | 'sent' | 'failed'> {
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function buildTransmissionHtml(data: TransmissionMailPayload): string {
+  const safeId = escapeHtml(data.id);
+  const safeSource = escapeHtml(data.sourceTrigger);
+  const safeName = escapeHtml(data.senderName);
+  const safeEmail = escapeHtml(data.workEmail);
+  const safeMailto = escapeHtml(`mailto:${data.workEmail}`);
+  const safeCompany = escapeHtml(data.companyName);
+  const safeBrief = escapeHtml(data.missionBrief);
+
+  return [
+    '<!DOCTYPE html>',
+    '<html lang="sl">',
+    '<body style="margin:0;padding:24px;background-color:black;color:whitesmoke;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;">',
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;margin:0 auto;background-color:black;border:1px solid dimgray;border-collapse:collapse;">',
+    '<tr><td style="padding:20px 24px;border-bottom:1px solid dimgray;">',
+    '<div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:darkorange;">SMALLINVASION // ORBITAL TRANSMISSIONS</div>',
+    '<h1 style="margin:8px 0 0;font-size:20px;line-height:1.3;font-weight:600;color:whitesmoke;">Nova zahteva za prenos</h1>',
+    '</td></tr>',
+    '<tr><td style="padding:20px 24px;">',
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:14px;line-height:1.5;">',
+    `<tr><td style="padding:6px 0;width:150px;color:darkgray;font-family:ui-monospace,monospace;font-size:12px;">TRANSMISSION ID</td><td style="padding:6px 0;color:silver;font-family:ui-monospace,monospace;font-size:12px;">${safeId}</td></tr>`,
+    `<tr><td style="padding:6px 0;color:darkgray;font-family:ui-monospace,monospace;font-size:12px;">SOURCE</td><td style="padding:6px 0;color:darkorange;font-family:ui-monospace,monospace;font-size:12px;">${safeSource}</td></tr>`,
+    `<tr><td style="padding:6px 0;color:darkgray;font-family:ui-monospace,monospace;font-size:12px;">SENDER NAME</td><td style="padding:6px 0;color:whitesmoke;font-weight:600;">${safeName}</td></tr>`,
+    `<tr><td style="padding:6px 0;color:darkgray;font-family:ui-monospace,monospace;font-size:12px;">REPLY-TO EMAIL</td><td style="padding:6px 0;"><a href="${safeMailto}" style="color:darkorange;text-decoration:underline;">${safeEmail}</a></td></tr>`,
+    `<tr><td style="padding:6px 0;color:darkgray;font-family:ui-monospace,monospace;font-size:12px;">COMPANY</td><td style="padding:6px 0;color:whitesmoke;">${safeCompany}</td></tr>`,
+    '</table>',
+    '<div style="margin-top:20px;padding:16px;border:1px solid dimgray;border-left:3px solid darkorange;">',
+    '<div style="margin-bottom:8px;font-family:ui-monospace,monospace;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:darkgray;">MISSION BRIEF</div>',
+    `<div style="white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.6;color:gainsboro;">${safeBrief}</div>`,
+    '</div>',
+    '</td></tr>',
+    '<tr><td style="padding:14px 24px;border-top:1px solid dimgray;font-family:ui-monospace,monospace;font-size:11px;color:darkgray;">',
+    'Odgovorite neposredno na to sporočilo (Reply-To je nastavljen na pošiljateljev e-naslov).',
+    '</td></tr>',
+    '</table>',
+    '</body>',
+    '</html>',
+  ].join('');
+}
+
+async function logRelayFailure(provider: string, res: Response): Promise<void> {
+  const rawBody = await res.text().catch(() => '');
+  const snippet = rawBody.replace(/\s+/g, ' ').trim().slice(0, 300);
+  console.error(
+    `[mail-relay:${provider}] HTTP ${res.status}: ${snippet || res.statusText || 'unknown error'}`,
+  );
+}
+
+async function dispatchMailRelay(
+  data: TransmissionMailPayload,
+): Promise<'pending' | 'sent' | 'failed'> {
   const provider = process.env.MAIL_RELAY_PROVIDER?.trim().toLowerCase();
   const apiKey = process.env.MAIL_RELAY_API_KEY?.trim();
-  const toEmail = process.env.TRANSMIT_TO_EMAIL?.trim();
+  const toEmail =
+    process.env.TRANSMIT_TO_EMAIL?.trim() || 'gregor.kirbis@smallinvasion.com';
   const fromEmail = process.env.TRANSMIT_FROM_EMAIL?.trim();
 
   if (
@@ -97,7 +159,6 @@ async function dispatchMailRelay(data: {
     provider === 'none' ||
     !apiKey ||
     apiKey.includes('CHANGE_ME') ||
-    !toEmail ||
     !fromEmail
   ) {
     return 'pending';
@@ -114,6 +175,7 @@ async function dispatchMailRelay(data: {
     'Mission Brief:',
     data.missionBrief,
   ].join('\n');
+  const htmlBody = buildTransmissionHtml(data);
 
   try {
     if (provider === 'resend') {
@@ -129,10 +191,15 @@ async function dispatchMailRelay(data: {
           reply_to: data.workEmail,
           subject,
           text: textBody,
+          html: htmlBody,
         }),
         signal: AbortSignal.timeout(6000),
       });
-      return res.ok ? 'sent' : 'failed';
+      if (!res.ok) {
+        await logRelayFailure('resend', res);
+        return 'failed';
+      }
+      return 'sent';
     }
 
     if (provider === 'postmark') {
@@ -148,14 +215,21 @@ async function dispatchMailRelay(data: {
           ReplyTo: data.workEmail,
           Subject: subject,
           TextBody: textBody,
+          HtmlBody: htmlBody,
         }),
         signal: AbortSignal.timeout(6000),
       });
-      return res.ok ? 'sent' : 'failed';
+      if (!res.ok) {
+        await logRelayFailure('postmark', res);
+        return 'failed';
+      }
+      return 'sent';
     }
 
     return 'pending';
-  } catch {
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown relay error';
+    console.error(`[mail-relay:${provider}] Request error: ${message.slice(0, 300)}`);
     return 'failed';
   }
 }

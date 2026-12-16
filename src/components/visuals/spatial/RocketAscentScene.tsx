@@ -564,6 +564,7 @@ function SpatialAscentStage({
     if (steamMul) steamMul.value = pm;
     distantStarsUniforms.uPixelRatio.value = dpr;
     world.volumetricClouds.resize(size.width, size.height, dpr);
+    world.launchpadBackdrop.resize(persp.aspect, persp.fov, isPort);
     invalidate();
   }, [camera, distantStarsUniforms, gl, invalidate, size.height, size.width, world]);
 
@@ -800,7 +801,16 @@ function SpatialAscentStage({
       sr.rimLight.intensity = THREE.MathUtils.lerp(0.55, 2.45, climbLightBlend);
     }
 
-    world.launchpadBackdrop.update(t, isPort, scratch.shadowCol, scratch.midCol, scratch.highCol);
+    const perspCam = camera as THREE.PerspectiveCamera;
+    world.launchpadBackdrop.update(
+      t,
+      isPort,
+      scratch.shadowCol,
+      scratch.midCol,
+      scratch.highCol,
+      perspCam.aspect,
+      perspCam.fov,
+    );
     if (world.launchComplex.contactUniforms) {
       world.launchComplex.contactUniforms.uTime.value = reducedMotion ? 0 : elapsedSec;
       world.launchComplex.contactUniforms.uIgnition.value = ignitionSurge * (1.0 - smoothstep(0.07, 0.15, t));
@@ -849,20 +859,9 @@ function SpatialAscentStage({
     horizonUniforms.uScene03Mix.value = smoothstep(0.32, 0.44, t) * (1.0 - smoothstep(0.58, 0.68, t));
     horizonUniforms.uScene04Mix.value = smoothstep(0.60, 0.70, t) * (1.0 - smoothstep(0.84, 0.92, t));
     horizonUniforms.uIsPortrait.value = isPort ? 1.0 : 0.0;
-    const sigVis = smoothstep(0.78, 0.95, t);
-    if (sigVis > 0.01 && world.pbr.isReady) {
-      world.signalBeacon.group.visible = true;
-    } else {
-      world.signalBeacon.group.visible = false;
-    }
-    world.signalBeacon.waveUniforms.uOpacity.value = sigVis;
-    for (let r = 0; r < world.signalBeacon.rings.length; r++) {
-      const ring = world.signalBeacon.rings[r];
-      if (!ring) continue;
-      const phase = reducedMotion ? r * 0.33 : (elapsedSec * 0.42 + r * 0.33) % 1.0;
-      ring.scale.setScalar(0.62 + phase * 0.92);
-      (ring.material as THREE.MeshBasicMaterial).opacity = sigVis * (1.0 - phase) * 0.36;
-    }
+    // Signal beacon rings moved to 2D UI behind #scene-05-cta; keep 3D beacon hidden
+    world.signalBeacon.group.visible = false;
+    world.signalBeacon.waveUniforms.uOpacity.value = 0;
 
     // 9. Exhaust Plume Embers & Launchpad Trench Steam
     const showPlume = t >= 0.012 && t < 0.72;

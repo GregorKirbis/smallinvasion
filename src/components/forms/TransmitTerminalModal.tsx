@@ -248,7 +248,26 @@ export function TransmitTerminalModal({
           aria-label={copy.closeAriaLabel}
           onClick={closeModal}
         >
-          {copy.closeLabel}
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 18 18"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M4 4L14 14"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="square"
+            />
+            <path
+              d="M14 4L4 14"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="square"
+            />
+          </svg>
         </button>
       </div>
 

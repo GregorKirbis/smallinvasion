@@ -19,12 +19,15 @@ export interface LaunchpadBackdropAssembly {
     uSkyMid: THREE.IUniform<THREE.Color>;
     uSkyHigh: THREE.IUniform<THREE.Color>;
   };
+  resize: (aspect: number, fovDeg: number, isPortrait: boolean) => void;
   update: (
     t: number,
     isPortrait: boolean,
     skyShadow: THREE.Color,
     skyMid: THREE.Color,
     skyHigh: THREE.Color,
+    aspect?: number,
+    fovDeg?: number,
   ) => void;
   dispose: () => void;
 }

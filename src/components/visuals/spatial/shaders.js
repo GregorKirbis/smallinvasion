@@ -695,7 +695,7 @@ export const HORIZON_FRAG = /* glsl */ `
     float sinTheta = sqrt(max(0.0, 1.0 - ndotv * ndotv));
 
     // Linear-in-screen-space optical shallow-DOF outer limb feathering (0 jagged pixels, seamless halo join)
-    float edgeAA = smoothstep(1.0, 0.986, sinTheta);
+    float edgeAA = 1.0 - smoothstep(0.986, 1.0, sinTheta);
     if (edgeAA <= 0.001) discard;
     float fresnel = 1.0 - ndotv;
 
@@ -747,7 +747,7 @@ export const HORIZON_FRAG = /* glsl */ `
     // Smooth Rayleigh atmospheric arc: aerial veil -> #4BA8FF azure -> soft icy cyan rim (seamless into halo)
     float aerialVeil = smoothstep(0.16, 0.84, fresnel);
     float azureBand = pow(smoothstep(0.36, 0.93, fresnel), 1.75);
-    float horizonCrest = pow(smoothstep(0.68, 0.975, fresnel), 1.9) * smoothstep(1.0, 0.96, sinTheta);
+    float horizonCrest = pow(smoothstep(0.68, 0.975, fresnel), 1.9) * (1.0 - smoothstep(0.96, 1.0, sinTheta));
 
     vec3 rayleighAzure = mix(uAtmosMid, vec3(0.16, 0.50, 0.98), 0.90);
     vec3 rayleighCyan = mix(uAtmosLimb, vec3(0.40, 0.78, 1.02), 0.86);
@@ -758,13 +758,16 @@ export const HORIZON_FRAG = /* glsl */ `
     col = mix(col, rayleighCyan * sunLimbBoost, azureBand * 0.74);
     col += rayleighIce * horizonCrest * sunLimbBoost * 0.58;
 
-    // Smooth spherical day-night terminator & bottom orbital dusk for WCAG >= 5.5:1 (0 rectangular boxes!)
+    // Smooth spherical day-night terminator & concentric curved orbital dusk for WCAG >= 5.5:1 (0 horizontal cuts!)
     float ndcX = vClipPos.x / max(vClipPos.w, 0.0001);
     float ndcY = vClipPos.y / max(vClipPos.w, 0.0001);
+    float curveAmt = mix(0.52, 0.10, uIsPortrait);
+    float curvedY = ndcY + ndcX * ndcX * curveAmt;
+    float rimKeep = 1.0 - smoothstep(0.62, 0.92, fresnel) * 0.72;
     float rightTerm = smoothstep(-0.30, 0.14, ndcX) * uScene03Mix * (1.0 - uIsPortrait);
-    float leftTerm = smoothstep(0.24, -0.24, ndcX) * uScene04Mix * (1.0 - uIsPortrait);
-    float bottomDusk = smoothstep(-0.05, -0.29, ndcY) * uOrbitMode;
-    float mobileDusk = smoothstep(-0.06, -0.34, ndcY) * uIsPortrait;
+    float leftTerm = (1.0 - smoothstep(-0.24, 0.24, ndcX)) * uScene04Mix * (1.0 - uIsPortrait);
+    float bottomDusk = (1.0 - smoothstep(-0.42, 0.08, curvedY)) * rimKeep * uOrbitMode;
+    float mobileDusk = (1.0 - smoothstep(-0.42, 0.06, curvedY)) * rimKeep * uIsPortrait;
     float sideGuard = clamp(max(rightTerm, leftTerm), 0.0, 1.0);
     float bottomGuard = clamp(max(bottomDusk, mobileDusk), 0.0, 1.0);
 
@@ -823,7 +826,7 @@ export const ATMO_HALO_FRAG = /* glsl */ `
     // Outside planet limb: smooth exponential scatter decay to exact 0.0 at outer halo edge
     float outerDecay = smoothstep(0.0, 0.24, outerFrac) * pow(outerFrac, 2.35);
     // Inside planet limb: gently dissolves inward over upper edge so surface stays vibrant
-    float innerDissolve = 1.0 - smoothstep(peakRatio - 0.004, peakRatio - 0.056, radialRatio);
+    float innerDissolve = smoothstep(peakRatio - 0.056, peakRatio - 0.004, radialRatio);
     float haloProfile = mix(outerDecay, innerDissolve, step(radialRatio, peakRatio));
     if (haloProfile <= 0.002) discard;
 
@@ -842,12 +845,9 @@ export const ATMO_HALO_FRAG = /* glsl */ `
     haloCol = mix(haloCol, iceRim, pow(rimPeak, 2.6) * 0.62);
 
     float ndcX = vClipPos.x / max(vClipPos.w, 0.0001);
-    float ndcY = vClipPos.y / max(vClipPos.w, 0.0001);
     float rightTerm = smoothstep(-0.30, 0.14, ndcX) * uScene03Mix * (1.0 - uIsPortrait);
-    float leftTerm = smoothstep(0.24, -0.24, ndcX) * uScene04Mix * (1.0 - uIsPortrait);
-    float bottomDusk = smoothstep(-0.05, -0.29, ndcY) * uOrbitMode;
-    float mobileDusk = smoothstep(-0.06, -0.34, ndcY) * uIsPortrait;
-    float textGuard = clamp(max(max(rightTerm, leftTerm), max(bottomDusk, mobileDusk)), 0.0, 1.0);
+    float leftTerm = (1.0 - smoothstep(-0.24, 0.24, ndcX)) * uScene04Mix * (1.0 - uIsPortrait);
+    float textGuard = clamp(max(rightTerm, leftTerm), 0.0, 1.0);
 
     float alpha = clamp(haloProfile * sunPower * uOpacity * (1.0 - textGuard * 0.90), 0.0, 1.0);
     gl_FragColor = vec4(haloCol * 0.86, alpha);
@@ -1024,7 +1024,7 @@ export const POST_VIGNETTE_GRAIN_SHADER = {
 
       // Invisible top/bottom HUD readability guard in dark altitudes
       if (uScrimTop > 0.001) {
-        float topMask = smoothstep(0.76, 1.0, vUv.y) * 0.36 + smoothstep(0.24, 0.0, vUv.y) * 0.32;
+        float topMask = smoothstep(0.76, 1.0, vUv.y) * 0.36 + (1.0 - smoothstep(0.0, 0.24, vUv.y)) * 0.32;
         col *= 1.0 - topMask * uScrimTop;
       }
 

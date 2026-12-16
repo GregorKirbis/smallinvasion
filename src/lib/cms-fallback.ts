@@ -139,7 +139,7 @@ export const FALLBACK_SCENES: ReadonlyArray<SpatialSceneContract> = [
     headline: 'LOCK COORDINATES. INITIATE TRANSMISSION.',
     subline:
       'Direct line to senior engineers. Zero account managers or pitch theater.',
-    ctaLabel: 'INITIATE TRANSMISSION',
+    ctaLabel: 'OPEN DIRECT LINE',
     ctaKicker: 'No sales filters. Direct technical reply.',
     srOnlyDescription:
       'Deep cosmos signal lock: direct engineering dispatch to senior leads with zero account managers or CAPTCHA friction.',

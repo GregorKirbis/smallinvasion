@@ -40,6 +40,20 @@ const FALLBACK_GRADIENTS = [
 const INITIAL_TRIGGER: TransmissionTriggerSource = 'hud_transmit';
 const INITIAL_LOADER_PHASE = 'loading' as 'loading' | 'fading' | 'hidden';
 
+const CTA_RADAR_TICKS = Array.from({ length: 24 }, (_, idx) => {
+  const angle = (idx * Math.PI * 2) / 24;
+  const innerR = idx % 6 === 0 ? 92 : 96;
+  const outerR = 102;
+  return {
+    key: idx,
+    x1: Number((130 + Math.cos(angle) * innerR).toFixed(2)),
+    y1: Number((130 + Math.sin(angle) * innerR).toFixed(2)),
+    x2: Number((130 + Math.cos(angle) * outerR).toFixed(2)),
+    y2: Number((130 + Math.sin(angle) * outerR).toFixed(2)),
+    major: idx % 6 === 0,
+  };
+});
+
 export function SpatialExperienceClient({
   block,
   scenes,
@@ -756,23 +770,86 @@ export function SpatialExperienceClient({
 
                 {isLast && scene.ctaLabel ? (
                   <div className="scene-cta-wrap">
-                    <button
-                      ref={(el) => {
-                        runtimeRefs.current.scene5Cta = el;
-                      }}
-                      type="button"
-                      id="scene-05-cta"
-                      className="btn-tactical-primary"
-                      tabIndex={-1}
-                      onClick={() => openTransmitModal('scene_05')}
-                    >
-                      <HudTransmitIconSvg
-                        label={experienceConfig.svgLabels.transmitIcon}
-                        className="hud-icon-svg"
-                        decorative
-                      />
-                      <span>{scene.ctaLabel}</span>
-                    </button>
+                    <div className="scene-cta-beacon-anchor">
+                      <span className="scene-cta-signal-beacon" aria-hidden="true">
+                        <svg
+                          viewBox="0 0 260 260"
+                          className="scene-cta-signal-beacon-svg"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <g className="cta-beacon-radar" stroke="currentColor">
+                            <circle
+                              cx="130"
+                              cy="130"
+                              r="102"
+                              strokeWidth="1"
+                              strokeOpacity="0.18"
+                              strokeDasharray="4 6"
+                            />
+                            <circle
+                              cx="130"
+                              cy="130"
+                              r="76"
+                              strokeWidth="1"
+                              strokeOpacity="0.22"
+                            />
+                            {CTA_RADAR_TICKS.map((tick) => (
+                              <line
+                                key={tick.key}
+                                x1={tick.x1}
+                                y1={tick.y1}
+                                x2={tick.x2}
+                                y2={tick.y2}
+                                strokeWidth={tick.major ? '1.25' : '0.9'}
+                                strokeOpacity={tick.major ? '0.26' : '0.16'}
+                              />
+                            ))}
+                          </g>
+                          <circle
+                            className="cta-pulse-ring cta-pulse-ring--1"
+                            cx="130"
+                            cy="130"
+                            r="46"
+                            stroke="currentColor"
+                            strokeWidth="1.2"
+                          />
+                          <circle
+                            className="cta-pulse-ring cta-pulse-ring--2"
+                            cx="130"
+                            cy="130"
+                            r="46"
+                            stroke="currentColor"
+                            strokeWidth="1.2"
+                          />
+                          <circle
+                            className="cta-pulse-ring cta-pulse-ring--3"
+                            cx="130"
+                            cy="130"
+                            r="46"
+                            stroke="currentColor"
+                            strokeWidth="1.2"
+                          />
+                        </svg>
+                      </span>
+                      <button
+                        ref={(el) => {
+                          runtimeRefs.current.scene5Cta = el;
+                        }}
+                        type="button"
+                        id="scene-05-cta"
+                        className="btn-tactical-primary"
+                        tabIndex={-1}
+                        onClick={() => openTransmitModal('scene_05')}
+                      >
+                        <HudTransmitIconSvg
+                          label={experienceConfig.svgLabels.transmitIcon}
+                          className="hud-icon-svg"
+                          decorative
+                        />
+                        <span>{scene.ctaLabel}</span>
+                      </button>
+                    </div>
                     {scene.ctaKicker ? (
                       <p className="scene-cta-kicker">{scene.ctaKicker}</p>
                     ) : null}

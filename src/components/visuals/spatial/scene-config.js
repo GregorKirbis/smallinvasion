@@ -127,7 +127,7 @@ export const WAYPOINTS = Object.freeze([
     headingLevel: 'h2',
     headline: 'LOCK COORDINATES. INITIATE TRANSMISSION.',
     subline: 'Direct line to senior engineers. Zero account managers or pitch theater.',
-    ctaLabel: 'INITIATE TRANSMISSION',
+    ctaLabel: 'OPEN DIRECT LINE',
     ctaKicker: 'No sales filters. Direct technical reply.',
     ariaLabel: 'Scene 05: The Signal, Deep Cosmos',
     railX: 0.0,
